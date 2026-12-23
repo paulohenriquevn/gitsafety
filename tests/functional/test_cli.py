@@ -384,3 +384,53 @@ def test_explicit_config_flag_still_wins(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
 
     assert main(["scan", str(alvo), "--config", str(vazia)]) == ExitCode.SECRETS_FOUND
+
+
+# --- `scan` de um arquivo único (#13) ---------------------------------------------
+
+
+def test_scan_single_clean_file_outside_a_repository(tmp_path):
+    """Regressão #13: alvo arquivo fora de repositório git é varrido, não crasha."""
+    alvo = tmp_path / "f.md"
+    alvo.write_text("x = 1\n", encoding="utf-8")
+
+    assert main(["scan", str(alvo)]) == ExitCode.SUCCESS
+
+
+def test_scan_single_file_with_secret_outside_a_repository(tmp_path):
+    alvo = tmp_path / "f.md"
+    alvo.write_text(f'K = "{SECRET}"\n', encoding="utf-8")
+
+    assert main(["scan", str(alvo)]) == ExitCode.SECRETS_FOUND
+
+
+def test_scan_single_file_outside_a_repository_uses_the_file_directory_config(tmp_path):
+    """Fora do git, a config descoberta é a do diretório do arquivo, não a do chamador."""
+    de_onde_chamo = tmp_path / "a"
+    de_onde_chamo.mkdir()
+    (de_onde_chamo / ".gitsafety.yml").write_text(f'allow:\n  - "{SECRET}"\n', encoding="utf-8")
+    alvo = tmp_path / "b"
+    alvo.mkdir()
+    arquivo = alvo / "config.py"
+    arquivo.write_text(f'K = "{SECRET}"\n', encoding="utf-8")
+
+    assert main(["scan", str(arquivo)]) == ExitCode.SECRETS_FOUND
+
+
+def test_scan_single_file_inside_a_repository_uses_the_repository_config(tmp_path, monkeypatch):
+    repo = _repo(tmp_path, "repo")
+    (repo / ".gitsafety.yml").write_text(f'allow:\n  - "{SECRET}"\n', encoding="utf-8")
+    arquivo = repo / "config.py"
+    arquivo.write_text(f'K = "{SECRET}"\n', encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+
+    assert main(["scan", str(arquivo)]) == ExitCode.SUCCESS
+
+
+def test_scan_single_file_inside_a_repository_reports_its_secret(tmp_path, monkeypatch):
+    repo = _repo(tmp_path, "repo")
+    arquivo = repo / "config.py"
+    arquivo.write_text(f'K = "{SECRET}"\n', encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+
+    assert main(["scan", str(arquivo)]) == ExitCode.SECRETS_FOUND
