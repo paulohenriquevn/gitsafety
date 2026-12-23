@@ -17,6 +17,7 @@ from gitsafety.errors import (
     ExitCode,
     GitUnavailableError,
     NotAGitRepositoryError,
+    PathNotADirectoryError,
     PathNotFoundError,
 )
 from gitsafety.git import hooks_dir, is_git_repository, repo_root, run_git
@@ -135,3 +136,19 @@ def test_a_missing_cwd_is_not_reported_as_a_missing_git(tmp_path):
         run_git(["rev-parse", "--git-dir"], cwd=inexistente)
 
     assert "fantasma" in str(exc.value)
+
+
+def test_a_file_cwd_raises_a_typed_error(tmp_path):
+    """`cwd` que é arquivo não pode escapar como `NotADirectoryError` cru (#13).
+
+    `gitsafety scan arquivo.md` passava o alvo como `cwd` do git na descoberta de config;
+    o traceback cru saía com código 1, o mesmo de "segredo encontrado".
+    """
+    arquivo = tmp_path / "f.md"
+    arquivo.write_text("x\n", encoding="utf-8")
+
+    with pytest.raises(PathNotADirectoryError) as exc:
+        run_git(["rev-parse", "--git-dir"], cwd=arquivo)
+
+    assert exc.value.exit_code == ExitCode.USAGE_ERROR
+    assert "f.md" in exc.value.message

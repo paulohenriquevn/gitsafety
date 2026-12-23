@@ -213,6 +213,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         # `--staged` e `--history` continuam em `cwd` porque ali o alvo É o repositório
         # corrente; é assim que o hook invoca.
         inicio = None if (args.staged or args.history) else Path(args.path)
+        # Um alvo que é ARQUIVO não serve como diretório de trabalho para a descoberta de
+        # config (`find_config` roda git em `start`): `scan arquivo.md` morria com
+        # `NotADirectoryError`. A config pertence ao diretório do arquivo ou à raiz do
+        # repositório que o contém, então a busca parte do diretório pai.
+        if inicio is not None and inicio.is_file():
+            inicio = inicio.parent
         cfg = load_config(Path(args.config) if args.config else None, start=inicio)
         if args.history:
             achados = scan_history(Path.cwd(), config=cfg)

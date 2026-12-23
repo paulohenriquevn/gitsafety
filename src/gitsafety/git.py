@@ -20,6 +20,7 @@ from gitsafety.errors import (
     GitCommandError,
     GitUnavailableError,
     NotAGitRepositoryError,
+    PathNotADirectoryError,
     PathNotFoundError,
 )
 
@@ -74,6 +75,11 @@ def run_git(args: Sequence[str], *, cwd: Path, strip: bool = True) -> str:
         if not Path(cwd).is_dir():
             raise PathNotFoundError(str(cwd)) from exc
         raise GitUnavailableError("o programa 'git' não foi encontrado no PATH") from exc
+    except NotADirectoryError as exc:
+        # `cwd` existe, mas é um arquivo, não um diretório. Sem esta tradução o traceback
+        # cru sobe com código 1 — indistinguível de "segredo encontrado" (`scan <arquivo>`
+        # passava o próprio alvo como `cwd` para descobrir a config).
+        raise PathNotADirectoryError(str(cwd)) from exc
     except subprocess.TimeoutExpired as exc:
         raise GitCommandError(
             " ".join(args),

@@ -14,6 +14,11 @@ Formato: [Keep a Changelog](https://keepachangelog.com/) · Versionamento: [SemV
 
 ### Fixed
 
+- **`gitsafety scan <arquivo>` não quebra mais com `NotADirectoryError`.** Um alvo que é
+  arquivo deixou de ser passado como diretório de trabalho do git na descoberta de config:
+  a busca parte do diretório do arquivo, e `run_git` traduz `NotADirectoryError` em erro
+  tipado em vez de traceback com código 1 — que o CI confundia com "segredo encontrado" (#13)
+
 ### Security
 
 ## [0.8.0] - 2026-07-28

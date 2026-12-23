@@ -146,3 +146,17 @@ class PathNotFoundError(UsageError):
     def __init__(self, path: str) -> None:
         super().__init__(f"caminho não encontrado: {path}")
         self.path = path
+
+
+class PathNotADirectoryError(UsageError):
+    """Caminho que precisa ser diretório é um arquivo.
+
+    `run_git` levantava `NotADirectoryError` cru quando o `cwd` era um arquivo — era o que
+    acontecia em `gitsafety scan arquivo.md`, porque a descoberta de config usava o alvo
+    como diretório de trabalho do git. O traceback cru saía com código 1, o mesmo de
+    "segredo encontrado": o CI não distinguia falha de achado.
+    """
+
+    def __init__(self, path: str) -> None:
+        super().__init__(f"caminho não é um diretório: {path}")
+        self.path = path
